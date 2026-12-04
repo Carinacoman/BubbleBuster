@@ -1,15 +1,13 @@
-"""Run a console demonstration of BubbleBuster Phase 1."""
 
-from board import Board
+"""Launch the BubbleBuster graphical application."""
+
+from gui import GameGUI
 
 
 def main():
-    """Generate a board and show the group selected at the origin."""
-    board = Board(rows=8, columns=10)
-    board.generate(fill_probability=1.0)
-    board.print_board()
-    print("Group at (0, 0):", len(board.find_group(0, 0)))
-    print("Can pop:", board.can_pop(0, 0))
+    """Create and display the BubbleBuster game window."""
+    game = GameGUI(rows=8, columns=10)
+    game.run()
 
 
 if __name__ == "__main__":
