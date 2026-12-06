@@ -94,4 +94,69 @@ class Board:
     def print_board(self):
         """Print the grid using initials for colors and dots for gaps."""
         for row in self.grid:
-            print(" ".join(color[0].upper() if color else "." for color in row))
+            labels = (color[0].upper() if color else "." for color in row)
+            print(" ".join(labels))
+
+    def apply_gravity(self):
+        """Move remaining bubbles downward, preserving their relative order."""
+        for col in range(self.columns):
+            bubbles = [
+                self.grid[row][col]
+                for row in range(self.rows)
+                if self.grid[row][col] is not None
+            ]
+            new_column = [None] * (self.rows - len(bubbles)) + bubbles
+            for row, color in enumerate(new_column):
+                self.grid[row][col] = color
+
+    def shift_columns(self):
+        """Move nonempty columns left without changing their order."""
+        columns = [
+            [self.grid[row][col] for row in range(self.rows)]
+            for col in range(self.columns)
+        ]
+        active = [
+            column for column in columns
+            if any(value is not None for value in column)
+        ]
+        missing = self.columns - len(active)
+        active += [[None] * self.rows for _ in range(missing)]
+        for col, column in enumerate(active):
+            for row, color in enumerate(column):
+                self.grid[row][col] = color
+
+    def resolve_board(self):
+        """Apply vertical gravity followed by horizontal column shifting."""
+        self.apply_gravity()
+        self.shift_columns()
+
+    def pop_group(self, row, col):
+        """Remove a valid group, settle the grid and return removed count.
+
+        Args:
+            row (int): Selected row.
+            col (int): Selected column.
+
+        Returns:
+            int: Removed bubble count or zero for an invalid selection.
+
+        """
+        group = self.find_group(row, col)
+        if len(group) < MIN_GROUP_SIZE:
+            return 0
+        for group_row, group_col in group:
+            self.grid[group_row][group_col] = None
+        self.resolve_board()
+        return len(group)
+
+    def has_valid_moves(self):
+        """Return whether any remaining color group can be popped."""
+        return any(
+            self.can_pop(row, col)
+            for row in range(self.rows)
+            for col in range(self.columns)
+        )
+
+    def is_empty(self):
+        """Return whether every board cell is empty."""
+        return all(cell is None for row in self.grid for cell in row)
