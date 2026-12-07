@@ -1,8 +1,9 @@
-"""Render BubbleBuster and handle interactive bubble popping."""
+"""Render BubbleBuster and manage levels, scores and game input."""
 
 import pygame
 
 from board import MIN_GROUP_SIZE, Board
+from levels import MAX_LEVEL, create_level, get_target_score
 
 CELL_SIZE = 55
 BOARD_MARGIN = 30
@@ -25,10 +26,10 @@ WARNING_COLOR = (255, 202, 40)
 
 
 class GameGUI:
-    """Manage board rendering, mouse interaction, and animations."""
+    """Manage the Pygame window and campaign state."""
 
     def __init__(self, rows=8, columns=10):
-        """Initialize the game window and board.
+        """Initialize Pygame and start the first level.
 
         Args:
             rows (int): Number of board rows.
@@ -37,7 +38,6 @@ class GameGUI:
         """
         pygame.init()
         self.board = Board(rows, columns)
-        self.board.generate(fill_probability=1.0)
         self.width = columns * CELL_SIZE + 2 * BOARD_MARGIN
         self.height = rows * CELL_SIZE + 195
         self.screen = pygame.display.set_mode((self.width, self.height))
@@ -46,12 +46,46 @@ class GameGUI:
         self.font = pygame.font.SysFont("arial", 20)
         self.small_font = pygame.font.SysFont("arial", 16)
         self.running = True
+        self.level_number = 1
         self.score = 0
+        self.level_score = 0
+        self.target_score = 0
         self.popping_group = set()
         self.pop_start_time = 0
+        self.load_level(1)
+
+    def load_level(self, level_number):
+        """Load a level while preserving the campaign's total score.
+
+        Args:
+            level_number (int): Level number to load.
+
+        """
+        grid = create_level(
+            level_number, self.board.rows, self.board.columns
+        )
+        target = get_target_score(level_number)
+        self.level_number = level_number
+        self.board.grid = grid
+        self.level_score = 0
+        self.target_score = target
+        self.popping_group.clear()
+        self.pop_start_time = 0
+
+    def get_status(self):
+        """Return the current phase of play or level progression."""
+        if self.popping_group:
+            return "playing"
+        if self.level_score >= self.target_score or self.board.is_empty():
+            if self.level_number == MAX_LEVEL:
+                return "campaign_complete"
+            return "level_complete"
+        if not self.board.has_valid_moves():
+            return "game_over"
+        return "playing"
 
     def get_hovered_cell(self):
-        """Return the board cell under the mouse, or None."""
+        """Return the board cell under the mouse, if valid."""
         mouse_x, mouse_y = pygame.mouse.get_pos()
         col = (mouse_x - BOARD_MARGIN) // CELL_SIZE
         row = (mouse_y - BOARD_MARGIN) // CELL_SIZE
@@ -60,20 +94,17 @@ class GameGUI:
         return None
 
     def handle_click(self):
-        """Start the pop animation for a valid group."""
-        if self.popping_group or not self.board.has_valid_moves():
+        """Start a pop animation when play is active and group valid."""
+        if self.get_status() != "playing":
             return
         cell = self.get_hovered_cell()
-        if cell is None:
+        if cell is None or not self.board.can_pop(*cell):
             return
-        row, col = cell
-        if not self.board.can_pop(row, col):
-            return
-        self.popping_group = self.board.find_group(row, col)
+        self.popping_group = self.board.find_group(*cell)
         self.pop_start_time = pygame.time.get_ticks()
 
     def update_pop_animation(self):
-        """Remove an animated group and settle the board afterward."""
+        """Remove an animated group and add points after settling."""
         if not self.popping_group:
             return
         elapsed = pygame.time.get_ticks() - self.pop_start_time
@@ -81,11 +112,36 @@ class GameGUI:
             return
         row, col = next(iter(self.popping_group))
         removed = self.board.pop_group(row, col)
-        self.score += removed * 10
+        earned = removed * 10
+        self.score += earned
+        self.level_score += earned
         self.popping_group.clear()
 
+    def restart_level(self):
+        """Restart the current level and discard its earned points."""
+        self.score -= self.level_score
+        self.load_level(self.level_number)
+
+    def handle_key(self, key):
+        """Respond to level restart, continuation and new game keys.
+
+        Args:
+            key (int): Key code from a Pygame keyboard event.
+
+        """
+        if self.popping_group:
+            return
+        status = self.get_status()
+        if key == pygame.K_r:
+            self.restart_level()
+        elif key == pygame.K_n and status == "level_complete":
+            self.load_level(self.level_number + 1)
+        elif key == pygame.K_g and status == "campaign_complete":
+            self.score = 0
+            self.load_level(1)
+
     def draw_board(self):
-        """Draw background cells and stable colored bubbles."""
+        """Draw background cells and bubbles not currently popping."""
         for row in range(self.board.rows):
             for col in range(self.board.columns):
                 x = BOARD_MARGIN + col * CELL_SIZE
@@ -106,7 +162,7 @@ class GameGUI:
 
     def draw_hover(self):
         """Highlight the connected bubbles under the mouse."""
-        if self.popping_group or not self.board.has_valid_moves():
+        if self.get_status() != "playing":
             return
         cell = self.get_hovered_cell()
         if cell is None:
@@ -138,35 +194,41 @@ class GameGUI:
             pygame.draw.circle(self.screen, COLOR_MAP[color], (x, y), radius)
 
     def draw_ui(self):
-        """Display current score, player instructions and game status."""
+        """Draw level targets, score, instructions and game status."""
+        header = (
+            f"Level {self.level_number}/{MAX_LEVEL}  "
+            f"Score: {self.score}  "
+            f"Level: {self.level_score}/{self.target_score}"
+        )
         self.screen.blit(
-            self.font.render(f"Score: {self.score}", True, TEXT_COLOR),
+            self.font.render(header, True, TEXT_COLOR),
             (BOARD_MARGIN, 5),
         )
-        instructions = f"Click {MIN_GROUP_SIZE}+ matching bubbles to pop"
+        hint = f"Click {MIN_GROUP_SIZE}+ matching bubbles | R retry"
         self.screen.blit(
-            self.small_font.render(instructions, True, TEXT_COLOR),
+            self.small_font.render(hint, True, TEXT_COLOR),
             (BOARD_MARGIN, self.height - 70),
         )
-        if self.popping_group:
-            status = "Popping..."
-            color = TEXT_COLOR
-        elif self.board.is_empty():
-            status = "BOARD CLEARED!"
+        status = self.get_status()
+        if status == "level_complete":
+            message = "LEVEL COMPLETE! Press N for next level."
             color = SUCCESS_COLOR
-        elif not self.board.has_valid_moves():
-            status = "GAME OVER - NO MORE MOVES"
+        elif status == "campaign_complete":
+            message = "YOU WON! Press G for a new campaign."
+            color = SUCCESS_COLOR
+        elif status == "game_over":
+            message = "GAME OVER! Press R to retry."
             color = WARNING_COLOR
         else:
-            status = "Gravity and column shifting enabled"
+            message = "Reach the target score to advance."
             color = TEXT_COLOR
         self.screen.blit(
-            self.small_font.render(status, True, color),
+            self.small_font.render(message, True, color),
             (BOARD_MARGIN, self.height - 40),
         )
 
     def run(self):
-        """Process events and draw the game until the window closes."""
+        """Run the event loop until the player closes the window."""
         while self.running:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
@@ -176,6 +238,8 @@ class GameGUI:
                     and event.button == 1
                 ):
                     self.handle_click()
+                elif event.type == pygame.KEYDOWN:
+                    self.handle_key(event.key)
             self.update_pop_animation()
             self.screen.fill(BACKGROUND)
             self.draw_board()
