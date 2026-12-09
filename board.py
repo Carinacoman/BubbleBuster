@@ -153,7 +153,8 @@ class Board:
             values = [self.grid[row][col] for row in range(self.rows)]
             if any(value is not None for value in values):
                 active.append(values)
-        active += [[None] * self.rows for _ in range(self.columns - len(active))]
+        missing_columns = self.columns - len(active)
+        active += [[None] * self.rows for _ in range(missing_columns)]
         for col, values in enumerate(active):
             for row, value in enumerate(values):
                 self.grid[row][col] = value
@@ -182,4 +183,5 @@ class Board:
     def print_board(self):
         """Print board contents using initials and empty dots."""
         for row in self.grid:
-            print(" ".join(value[0].upper() if value else "." for value in row))
+            cells = (value[0].upper() if value else "." for value in row)
+            print(" ".join(cells))
