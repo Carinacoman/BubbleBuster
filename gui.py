@@ -104,6 +104,7 @@ class GameGUI:
         self.undo_history.clear()
         self.redo_history.clear()
         self.pop_start_time = 0
+        self.notice = f"Level {level_number} ready."
 
     def capture_snapshot(self):
         """Return a detached snapshot of all reversible game data."""
@@ -207,6 +208,30 @@ class GameGUI:
             return "game_over"
         return "playing"
 
+    def get_move_hint(self):
+        """Explain how to proceed when ordinary moves are unavailable."""
+        if self.get_status() != "playing":
+            return ""
+        if self.color_mode:
+            return "Color Clear active! Click a colored bubble (Esc: cancel)."
+        if (not self.board.has_valid_moves() and self.power_ups
+                and self.board.has_normal_bubbles()):
+            return "No groups left! Press C to use Color Clear."
+        return (
+            f"Click {MIN_GROUP_SIZE}+ matching bubbles, bombs or C + click"
+        )
+
+    def get_end_screen_lines(self):
+        """Return the title and instruction for a finished game state."""
+        status = self.get_status()
+        if status == "level_complete":
+            return "LEVEL COMPLETE!", "Press N to continue"
+        if status == "campaign_complete":
+            return "YOU WON!", "Press G to start a new game"
+        if status == "game_over":
+            return "GAME OVER!", "Press R to retry"
+        return None
+
     def get_hovered_cell(self):
         """Return the current hovered board cell, or None."""
         x, y = pygame.mouse.get_pos()
@@ -258,6 +283,8 @@ class GameGUI:
             self.redo_history.clear()
         self.pending_snapshot = None
         self.popping_group.clear()
+        if self.get_status() != "playing":
+            self.notice = ""
 
     def update_pop_animation(self):
         """Finish the pop once its visual animation is complete."""
@@ -407,6 +434,46 @@ class GameGUI:
             self.small_font.render(message, True, actual_color), (x, y)
         )
 
+    def draw_end_screen(self):
+        """Show a prominent completion or game-over banner over the board."""
+        if self.show_settings:
+            return
+        lines = self.get_end_screen_lines()
+        if lines is None:
+            return
+        title, instruction = lines
+        status = self.get_status()
+        panel_width = min(self.width - 44, 500)
+        panel_height = 142
+        left = (self.width - panel_width) // 2
+        top = BOARD_MARGIN + (self.board.rows * CELL_SIZE - panel_height) // 2
+        panel = pygame.Surface((panel_width, panel_height), pygame.SRCALPHA)
+        panel.fill((18, 22, 36, 242))
+        self.screen.blit(panel, (left, top))
+        pygame.draw.rect(
+            self.screen, SUCCESS_COLOR if status != "game_over"
+            else WARNING_COLOR,
+            (left, top, panel_width, panel_height), width=3,
+            border_radius=12,
+        )
+        title_font = pygame.font.SysFont("arial", 36, bold=True)
+        title_surface = title_font.render(
+            title, True,
+            WARNING_COLOR if status == "game_over" else SUCCESS_COLOR,
+        )
+        instruction_surface = self.font.render(
+            instruction, True, (245, 245, 250)
+        )
+        center_x = self.width // 2
+        self.screen.blit(
+            title_surface,
+            title_surface.get_rect(center=(center_x, top + 52)),
+        )
+        self.screen.blit(
+            instruction_surface,
+            instruction_surface.get_rect(center=(center_x, top + 104)),
+        )
+
     def draw_ui(self):
         """Render status, statistics, notices, and keyboard shortcuts."""
         header = (
@@ -435,18 +502,10 @@ class GameGUI:
             "S save | L load | Z undo | Y redo | R retry | M options",
             BOARD_MARGIN, top + 47
         )
-        status = self.get_status()
-        if status == "level_complete":
-            message = "LEVEL COMPLETE! N: next level"
-        elif status == "campaign_complete":
-            message = "YOU WON! G: new campaign"
-        elif status == "game_over":
-            message = "GAME OVER! R: retry"
-        else:
-            message = (
-                f"Click {MIN_GROUP_SIZE}+ matching bubbles, "
-                "bombs or C + click"
-            )
+        message = self.get_move_hint()
+        if not message:
+            lines = self.get_end_screen_lines()
+            message = lines[1] if lines is not None else ""
         self.draw_text(message, BOARD_MARGIN, top + 72)
         self.draw_text(self.notice, BOARD_MARGIN, top + 98)
         if self.show_settings:
@@ -485,6 +544,7 @@ class GameGUI:
             self.draw_board()
             self.draw_hover()
             self.draw_pop_animation()
+            self.draw_end_screen()
             self.draw_ui()
             pygame.display.flip()
             self.clock.tick(FPS)
