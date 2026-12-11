@@ -88,3 +88,54 @@ def test_level_load_clears_old_notice():
     game.notice = "Next level loaded."
     game.load_level(MAX_LEVEL)
     assert game.notice == "Level 6 ready."
+
+
+def test_active_actions_are_described_without_unavailable_bombs():
+    """Hide bomb instructions when the board contains no bomb."""
+    game = make_game(power_ups=1)
+    game.board.grid = [
+        ["red", "red", "red"],
+        ["blue", "green", "yellow"],
+    ]
+    hint = game.get_move_hint()
+    assert "matching bubbles" in hint
+    assert "C: Color Clear" in hint
+    assert "bomb" not in hint.lower()
+
+
+def test_bomb_only_hint_does_not_claim_normal_groups_are_available():
+    """When only a bomb is clickable, suggest the bomb instead of groups."""
+    game = make_game(power_ups=0)
+    game.board.grid = [
+        ["red", "blue", "green"],
+        ["yellow", "purple", "bomb"],
+    ]
+    assert game.get_move_hint() == "Click bomb"
+
+
+def test_used_color_clear_is_not_advertised():
+    """Once the power-up is spent, do not recommend pressing C."""
+    game = make_game(power_ups=0)
+    game.board.grid = [
+        ["red", "red", "red"],
+        ["blue", "green", "yellow"],
+    ]
+    assert "Color Clear" not in game.get_move_hint()
+
+
+def test_no_stale_next_level_notification_in_key_handling():
+    """Advancing should use the current-level notice, not an old one."""
+    import pygame
+
+    game = make_game(score=100)
+    game.board = Board(8, 10)
+    game.total_score = 100
+    game.popping_group = set()
+    game.undo_history = []
+    game.redo_history = []
+    game.pending_snapshot = None
+    game.show_settings = False
+    game.notice = "Old notice"
+    game.handle_key(pygame.K_n)
+    assert game.level_number == 2
+    assert game.notice == "Level 2 ready."

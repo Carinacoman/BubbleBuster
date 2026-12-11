@@ -209,17 +209,29 @@ class GameGUI:
         return "playing"
 
     def get_move_hint(self):
-        """Explain how to proceed when ordinary moves are unavailable."""
+        """Show only actions that the player can currently perform."""
         if self.get_status() != "playing":
             return ""
         if self.color_mode:
             return "Color Clear active! Click a colored bubble (Esc: cancel)."
-        if (not self.board.has_valid_moves() and self.power_ups
-                and self.board.has_normal_bubbles()):
-            return "No groups left! Press C to use Color Clear."
-        return (
-            f"Click {MIN_GROUP_SIZE}+ matching bubbles, bombs or C + click"
+        if not self.board.has_valid_moves():
+            if self.power_ups and self.board.has_normal_bubbles():
+                return "No groups left! Press C to use Color Clear."
+            return ""
+
+        has_groups = any(
+            self.board.can_pop(row, col)
+            for row in range(self.board.rows)
+            for col in range(self.board.columns)
         )
+        actions = []
+        if has_groups:
+            actions.append(f"Click {MIN_GROUP_SIZE}+ matching bubbles")
+        if any(BOMB in row for row in self.board.grid):
+            actions.append("Click bomb")
+        if self.power_ups and self.board.has_normal_bubbles():
+            actions.append("C: Color Clear")
+        return " | ".join(actions)
 
     def get_end_screen_lines(self):
         """Return the title and instruction for a finished game state."""
@@ -252,6 +264,7 @@ class GameGUI:
         if not cells:
             return
         self.pending_snapshot = self.capture_snapshot()
+        self.notice = ""
         if self.color_mode:
             self.power_ups -= 1
             self.color_mode = False
@@ -283,8 +296,7 @@ class GameGUI:
             self.redo_history.clear()
         self.pending_snapshot = None
         self.popping_group.clear()
-        if self.get_status() != "playing":
-            self.notice = ""
+        self.notice = ""
 
     def update_pop_animation(self):
         """Finish the pop once its visual animation is complete."""
@@ -338,15 +350,14 @@ class GameGUI:
             self.restart_level()
         elif key == pygame.K_n and self.get_status() == "level_complete":
             self.load_level(self.level_number + 1)
-            self.notice = "Next level loaded."
         elif key == pygame.K_g and self.get_status() == "campaign_complete":
             self.total_score = 0
             self.statistics = {key: 0 for key in self.statistics}
             self.load_level(1)
-            self.notice = "New campaign started."
         elif (key == pygame.K_c and self.get_status() == "playing"
-              and self.power_ups):
+              and self.power_ups and self.board.has_normal_bubbles()):
             self.color_mode = not self.color_mode
+            self.notice = ""
         elif key == pygame.K_ESCAPE:
             self.color_mode = False
 
@@ -493,10 +504,17 @@ class GameGUI:
             f"Power-ups: {stats['power_ups_used']}",
             BOARD_MARGIN, top
         )
+        color_clear_text = f"Color Clear: {self.power_ups}"
+        if self.color_mode:
+            color_clear_text += " | SELECT COLOR (Esc: cancel)"
+        elif (self.get_status() == "playing" and self.power_ups
+              and self.board.has_normal_bubbles()):
+            color_clear_text += " | C: activate"
+        else:
+            color_clear_text += " | unavailable"
         self.draw_text(
-            f"Color clear: {self.power_ups} | "
-            f"{'SELECT COLOR' if self.color_mode else 'C: activate'}",
-            BOARD_MARGIN, top + 23, WARNING_COLOR
+            color_clear_text, BOARD_MARGIN, top + 23,
+            WARNING_COLOR if self.power_ups else self.get_theme()["text"]
         )
         self.draw_text(
             "S save | L load | Z undo | Y redo | R retry | M options",
@@ -507,7 +525,8 @@ class GameGUI:
             lines = self.get_end_screen_lines()
             message = lines[1] if lines is not None else ""
         self.draw_text(message, BOARD_MARGIN, top + 72)
-        self.draw_text(self.notice, BOARD_MARGIN, top + 98)
+        if self.get_status() == "playing":
+            self.draw_text(self.notice, BOARD_MARGIN, top + 98)
         if self.show_settings:
             self.draw_settings_panel()
 
