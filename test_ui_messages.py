@@ -91,13 +91,17 @@ def test_level_load_clears_old_notice():
 
 
 def test_active_actions_are_described_without_unavailable_bombs():
-    """Hide bomb instructions when the board contains no bomb."""
+    """Show available actions without suggesting missing bombs."""
     game = make_game(power_ups=1)
+    game.level_number = 3
+
     game.board.grid = [
         ["red", "red", "red"],
         ["blue", "green", "yellow"],
     ]
+
     hint = game.get_move_hint()
+
     assert "matching bubbles" in hint
     assert "C: Color Clear" in hint
     assert "bomb" not in hint.lower()

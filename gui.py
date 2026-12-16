@@ -97,7 +97,7 @@ class GameGUI:
         )
         self.level_score = 0
         self.target_score = get_target_score(level_number)
-        self.power_ups = 1
+        self.power_ups = 1 if level_number >= 3 else 0
         self.color_mode = False
         self.popping_group.clear()
         self.pending_snapshot = None
@@ -229,7 +229,11 @@ class GameGUI:
             actions.append(f"Click {MIN_GROUP_SIZE}+ matching bubbles")
         if any(BOMB in row for row in self.board.grid):
             actions.append("Click bomb")
-        if self.power_ups and self.board.has_normal_bubbles():
+        if (
+                self.level_number >= 3
+                and self.power_ups
+                and self.board.has_normal_bubbles()
+        ):
             actions.append("C: Color Clear")
         return " | ".join(actions)
 
@@ -354,12 +358,17 @@ class GameGUI:
             self.total_score = 0
             self.statistics = {key: 0 for key in self.statistics}
             self.load_level(1)
-        elif (key == pygame.K_c and self.get_status() == "playing"
-              and self.power_ups and self.board.has_normal_bubbles()):
+        elif (
+            key == pygame.K_c
+            and self.level_number >= 3
+            and self.get_status() == "playing"
+            and self.power_ups
+            and self.board.has_normal_bubbles()
+        ):
             self.color_mode = not self.color_mode
             self.notice = ""
         elif key == pygame.K_ESCAPE:
-            self.color_mode = False
+                self.color_mode = False
 
     def draw_board(self):
         """Draw background tiles and all stable game objects."""
@@ -504,18 +513,26 @@ class GameGUI:
             f"Power-ups: {stats['power_ups_used']}",
             BOARD_MARGIN, top
         )
-        color_clear_text = f"Color Clear: {self.power_ups}"
-        if self.color_mode:
-            color_clear_text += " | SELECT COLOR (Esc: cancel)"
-        elif (self.get_status() == "playing" and self.power_ups
-              and self.board.has_normal_bubbles()):
-            color_clear_text += " | C: activate"
-        else:
-            color_clear_text += " | unavailable"
-        self.draw_text(
-            color_clear_text, BOARD_MARGIN, top + 23,
-            WARNING_COLOR if self.power_ups else self.get_theme()["text"]
-        )
+        if self.level_number >= 3:
+            color_clear_text = f"Color Clear: {self.power_ups}"
+
+            if self.color_mode:
+                color_clear_text += " | SELECT COLOR (Esc: cancel)"
+            elif (
+                    self.get_status() == "playing"
+                    and self.power_ups
+                    and self.board.has_normal_bubbles()
+            ):
+                color_clear_text += " | C: activate"
+            else:
+                color_clear_text += " | unavailable"
+
+            self.draw_text(
+                color_clear_text,
+                BOARD_MARGIN,
+                top + 23,
+                WARNING_COLOR if self.power_ups else self.get_theme()["text"],
+            )
         self.draw_text(
             "S save | L load | Z undo | Y redo | R retry | M options",
             BOARD_MARGIN, top + 47

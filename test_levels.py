@@ -14,10 +14,21 @@ def test_first_level_is_predefined():
     assert grid[0][:4] == ["red", "red", "blue", "blue"]
 
 
+
 def test_second_level_uses_four_colors():
-    """Check that the second level introduces the fourth color."""
-    colors = {cell for row in create_level(2) for cell in row}
+    """Check that level 2 uses four colors and one bomb."""
+    grid = create_level(2)
+
+    colors = {
+        cell
+        for row in grid
+        for cell in row
+        if cell in {"red", "blue", "green", "yellow"}
+    }
+
     assert colors == {"red", "blue", "green", "yellow"}
+    assert sum(row.count("bomb") for row in grid) == 1
+
 
 
 def test_random_level_is_reproducible():
