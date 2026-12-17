@@ -1,4 +1,3 @@
-
 """Create predefined and progressively harder BubbleBuster levels."""
 
 import random
@@ -58,8 +57,7 @@ def get_target_score(level_number):
     return 100 + (level_number - 1) * 50
 
 
-def create_level(level_number, rows=LEVEL_ROWS, columns=LEVEL_COLUMNS,
-                 seed=None):
+def create_level(level_number, rows=LEVEL_ROWS, columns=LEVEL_COLUMNS, seed=None):
     """Create a level with the appropriate special items.
 
     Args:
@@ -92,10 +90,7 @@ def create_level(level_number, rows=LEVEL_ROWS, columns=LEVEL_COLUMNS,
         count = min(len(COLORS), level_number + 2)
         palette = COLORS[:count]
 
-        grid = [
-            [rng.choice(palette) for _ in range(columns)]
-            for _ in range(rows)
-        ]
+        grid = [[rng.choice(palette) for _ in range(columns)] for _ in range(rows)]
 
         # Ensure at least one valid group in random levels.
         if columns >= 3:

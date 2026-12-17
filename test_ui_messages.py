@@ -1,6 +1,5 @@
 """Check BubbleBuster completion messages and move hints."""
 
-
 from board import Board
 from gui import GameGUI
 from levels import MAX_LEVEL, get_target_score
@@ -24,18 +23,14 @@ def test_level_complete_prompt():
     """Intermediate levels should offer the next-level shortcut."""
     game = make_game(score=100)
     assert game.get_status() == "level_complete"
-    assert game.get_end_screen_lines() == (
-        "LEVEL COMPLETE!", "Press N to continue"
-    )
+    assert game.get_end_screen_lines() == ("LEVEL COMPLETE!", "Press N to continue")
 
 
 def test_final_level_prompt():
     """The last level should offer a new game, not another level."""
     game = make_game(level=MAX_LEVEL, score=350)
     assert game.get_status() == "campaign_complete"
-    assert game.get_end_screen_lines() == (
-        "YOU WON!", "Press G to start a new game"
-    )
+    assert game.get_end_screen_lines() == ("YOU WON!", "Press G to start a new game")
 
 
 def test_color_clear_hint_when_no_groups():
@@ -46,9 +41,7 @@ def test_color_clear_hint_when_no_groups():
         ["yellow", "purple", "red"],
     ]
     assert game.get_status() == "playing"
-    assert game.get_move_hint() == (
-        "No groups left! Press C to use Color Clear."
-    )
+    assert game.get_move_hint() == ("No groups left! Press C to use Color Clear.")
     game.color_mode = True
     assert "Click a colored bubble" in game.get_move_hint()
 
@@ -61,9 +54,7 @@ def test_game_over_after_color_clear_used():
         ["yellow", "purple", "red"],
     ]
     assert game.get_status() == "game_over"
-    assert game.get_end_screen_lines() == (
-        "GAME OVER!", "Press R to retry"
-    )
+    assert game.get_end_screen_lines() == ("GAME OVER!", "Press R to retry")
 
 
 def test_bomb_prevents_game_over():

@@ -99,10 +99,17 @@ def test_reject_wrong_board_size(tmp_path):
 def test_reject_bad_history(tmp_path):
     """Reject move-history values that are not snapshot lists."""
     path = tmp_path / "savegame.json"
-    path.write_text(json.dumps({
-        "version": 1, "current": example_state(),
-        "undo": "invalid", "redo": [],
-    }), encoding="utf-8")
+    path.write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "current": example_state(),
+                "undo": "invalid",
+                "redo": [],
+            }
+        ),
+        encoding="utf-8",
+    )
     with pytest.raises(ValueError):
         load_session(path)
 

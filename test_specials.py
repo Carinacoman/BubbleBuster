@@ -44,9 +44,7 @@ def test_gravity_stops_at_blockers():
     board = Board(5, 1)
     board.grid = [["red"], [None], [BLOCKER], ["blue"], [None]]
     board.apply_gravity()
-    assert board.grid == [
-        [None], ["red"], [BLOCKER], [None], ["blue"]
-    ]
+    assert board.grid == [[None], ["red"], [BLOCKER], [None], ["blue"]]
 
 
 def test_specials_preserve_original_group_rules():

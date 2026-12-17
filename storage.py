@@ -33,8 +33,12 @@ def validate_snapshot(snapshot):
     if not isinstance(snapshot, dict):
         raise ValueError("Invalid save state.")
     grid = snapshot.get("grid")
-    if (not isinstance(grid, list) or not grid
-            or not isinstance(grid[0], list) or not grid[0]):
+    if (
+        not isinstance(grid, list)
+        or not grid
+        or not isinstance(grid[0], list)
+        or not grid[0]
+    ):
         raise ValueError("Invalid board.")
     columns = len(grid[0])
     if any(not isinstance(row, list) or len(row) != columns for row in grid):
@@ -56,8 +60,9 @@ def validate_snapshot(snapshot):
     statistics = snapshot.get("statistics")
     if not isinstance(statistics, dict):
         raise ValueError("Invalid statistics.")
-    if any(type(statistics.get(key)) is not int or statistics[key] < 0
-           for key in STAT_KEYS):
+    if any(
+        type(statistics.get(key)) is not int or statistics[key] < 0 for key in STAT_KEYS
+    ):
         raise ValueError("Invalid statistic values.")
     return {
         "grid": [row.copy() for row in grid],
@@ -89,9 +94,7 @@ def save_session(snapshot, undo_history, redo_history, path=SAVE_PATH):
     destination.parent.mkdir(parents=True, exist_ok=True)
     temporary = destination.with_name(destination.name + ".tmp")
     try:
-        temporary.write_text(
-            json.dumps(payload, indent=2), encoding="utf-8"
-        )
+        temporary.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         temporary.replace(destination)
     finally:
         temporary.unlink(missing_ok=True)
@@ -126,13 +129,10 @@ def load_session(path=SAVE_PATH, expected_shape=None):
         raise ValueError("Move history is too long.")
     snapshots = [validate_snapshot(data.get("current"))]
     snapshots += [validate_snapshot(item) for item in undo + redo]
-    shape = expected_shape or (
-        len(snapshots[0]["grid"]), len(snapshots[0]["grid"][0])
-    )
-    if any((len(item["grid"]), len(item["grid"][0])) != shape
-           for item in snapshots):
+    shape = expected_shape or (len(snapshots[0]["grid"]), len(snapshots[0]["grid"][0]))
+    if any((len(item["grid"]), len(item["grid"][0])) != shape for item in snapshots):
         raise ValueError("Saved board dimensions do not match this game.")
-    return snapshots[0], snapshots[1:1 + len(undo)], snapshots[1 + len(undo):]
+    return snapshots[0], snapshots[1 : 1 + len(undo)], snapshots[1 + len(undo) :]
 
 
 def load_settings(path=SETTINGS_PATH):
@@ -173,9 +173,11 @@ def save_settings(settings, path=SETTINGS_PATH):
         "hover_highlight": settings["hover_highlight"],
         "theme": settings["theme"],
     }
-    if (type(validated["animations"]) is not bool
-            or type(validated["hover_highlight"]) is not bool
-            or validated["theme"] not in ("dark", "light")):
+    if (
+        type(validated["animations"]) is not bool
+        or type(validated["hover_highlight"]) is not bool
+        or validated["theme"] not in ("dark", "light")
+    ):
         raise ValueError("Invalid settings.")
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)

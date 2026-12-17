@@ -28,7 +28,8 @@ class Board:
             for col in range(self.columns):
                 self.grid[row][col] = (
                     random.choice(COLORS)
-                    if random.random() < fill_probability else None
+                    if random.random() < fill_probability
+                    else None
                 )
 
     def is_inside(self, row, col):
@@ -56,8 +57,10 @@ class Board:
             current_row, current_col = queue.popleft()
             for position in self.get_neighbors(current_row, current_col):
                 neighbor_row, neighbor_col = position
-                if (position not in visited
-                        and self.grid[neighbor_row][neighbor_col] == color):
+                if (
+                    position not in visited
+                    and self.grid[neighbor_row][neighbor_col] == color
+                ):
                     visited.add(position)
                     queue.append(position)
         return visited

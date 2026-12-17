@@ -108,14 +108,16 @@ class GameGUI:
 
     def capture_snapshot(self):
         """Return a detached snapshot of all reversible game data."""
-        return validate_snapshot({
-            "grid": self.board.grid,
-            "level_number": self.level_number,
-            "level_score": self.level_score,
-            "total_score": self.total_score,
-            "power_ups": self.power_ups,
-            "statistics": self.statistics,
-        })
+        return validate_snapshot(
+            {
+                "grid": self.board.grid,
+                "level_number": self.level_number,
+                "level_score": self.level_score,
+                "total_score": self.total_score,
+                "power_ups": self.power_ups,
+                "statistics": self.statistics,
+            }
+        )
 
     def restore_snapshot(self, snapshot):
         """Restore the board and counters from a validated snapshot.
@@ -125,8 +127,10 @@ class GameGUI:
 
         """
         state = validate_snapshot(snapshot)
-        if (len(state["grid"]) != self.board.rows
-                or len(state["grid"][0]) != self.board.columns):
+        if (
+            len(state["grid"]) != self.board.rows
+            or len(state["grid"][0]) != self.board.columns
+        ):
             raise ValueError("Board dimensions are incompatible.")
         self.board.grid = state["grid"]
         self.level_number = state["level_number"]
@@ -163,9 +167,7 @@ class GameGUI:
             self.notice = "Finish the animation before saving."
             return
         try:
-            save_session(
-                self.capture_snapshot(), self.undo_history, self.redo_history
-            )
+            save_session(self.capture_snapshot(), self.undo_history, self.redo_history)
             self.notice = "Game saved to savegame.json."
         except (OSError, ValueError) as error:
             self.notice = f"Save failed: {error}"
@@ -200,11 +202,13 @@ class GameGUI:
             return "playing"
         if self.level_score >= self.target_score or self.board.is_empty():
             return (
-                "campaign_complete" if self.level_number == MAX_LEVEL
+                "campaign_complete"
+                if self.level_number == MAX_LEVEL
                 else "level_complete"
             )
-        if (not self.board.has_valid_moves()
-                and not (self.power_ups and self.board.has_normal_bubbles())):
+        if not self.board.has_valid_moves() and not (
+            self.power_ups and self.board.has_normal_bubbles()
+        ):
             return "game_over"
         return "playing"
 
@@ -230,9 +234,9 @@ class GameGUI:
         if any(BOMB in row for row in self.board.grid):
             actions.append("Click bomb")
         if (
-                self.level_number >= 3
-                and self.power_ups
-                and self.board.has_normal_bubbles()
+            self.level_number >= 3
+            and self.power_ups
+            and self.board.has_normal_bubbles()
         ):
             actions.append("C: Color Clear")
         return " | ".join(actions)
@@ -275,9 +279,7 @@ class GameGUI:
             self.pending_power_used = True
         else:
             self.pending_power_used = False
-        self.pending_bomb_used = (
-            self.board.grid[row][col] == BOMB and mode == "normal"
-        )
+        self.pending_bomb_used = self.board.grid[row][col] == BOMB and mode == "normal"
         self.popping_group = cells
         self.pop_start_time = pygame.time.get_ticks()
         if not self.settings["animations"]:
@@ -332,9 +334,7 @@ class GameGUI:
                 self.settings["animations"] = not self.settings["animations"]
                 self.persist_settings()
             elif key == pygame.K_h:
-                self.settings["hover_highlight"] = (
-                    not self.settings["hover_highlight"]
-                )
+                self.settings["hover_highlight"] = not self.settings["hover_highlight"]
                 self.persist_settings()
             elif key == pygame.K_t:
                 self.settings["theme"] = (
@@ -368,7 +368,7 @@ class GameGUI:
             self.color_mode = not self.color_mode
             self.notice = ""
         elif key == pygame.K_ESCAPE:
-                self.color_mode = False
+            self.color_mode = False
 
     def draw_board(self):
         """Draw background tiles and all stable game objects."""
@@ -378,8 +378,10 @@ class GameGUI:
                 x = BOARD_MARGIN + col * CELL_SIZE
                 y = BOARD_MARGIN + row * CELL_SIZE
                 pygame.draw.rect(
-                    self.screen, theme["grid"],
-                    (x, y, CELL_SIZE - 2, CELL_SIZE - 2), border_radius=8
+                    self.screen,
+                    theme["grid"],
+                    (x, y, CELL_SIZE - 2, CELL_SIZE - 2),
+                    border_radius=8,
                 )
                 color = self.board.grid[row][col]
                 if color is None or (row, col) in self.popping_group:
@@ -387,19 +389,17 @@ class GameGUI:
                 center = (x + CELL_SIZE // 2, y + CELL_SIZE // 2)
                 if color == BLOCKER:
                     pygame.draw.rect(
-                        self.screen, COLOR_MAP[color],
+                        self.screen,
+                        COLOR_MAP[color],
                         (x + 8, y + 8, CELL_SIZE - 17, CELL_SIZE - 17),
-                        border_radius=6
+                        border_radius=6,
                     )
                 else:
                     pygame.draw.circle(
-                        self.screen, COLOR_MAP[color], center,
-                        CELL_SIZE // 2 - 7
+                        self.screen, COLOR_MAP[color], center, CELL_SIZE // 2 - 7
                     )
                     if color == BOMB:
-                        mark = self.small_font.render(
-                            "B", True, (255, 255, 255)
-                        )
+                        mark = self.small_font.render("B", True, (255, 255, 255))
                         self.screen.blit(mark, mark.get_rect(center=center))
 
     def get_theme(self):
@@ -408,8 +408,11 @@ class GameGUI:
 
     def draw_hover(self):
         """Outline affected cells when hover highlighting is enabled."""
-        if (self.show_settings or not self.settings["hover_highlight"]
-                or self.get_status() != "playing"):
+        if (
+            self.show_settings
+            or not self.settings["hover_highlight"]
+            or self.get_status() != "playing"
+        ):
             return
         cell = self.get_hovered_cell()
         if cell is None:
@@ -419,9 +422,11 @@ class GameGUI:
             x = BOARD_MARGIN + col * CELL_SIZE
             y = BOARD_MARGIN + row * CELL_SIZE
             pygame.draw.rect(
-                self.screen, self.get_theme()["text"],
+                self.screen,
+                self.get_theme()["text"],
                 (x + 2, y + 2, CELL_SIZE - 6, CELL_SIZE - 6),
-                width=2, border_radius=8
+                width=2,
+                border_radius=8,
             )
 
     def draw_pop_animation(self):
@@ -450,9 +455,7 @@ class GameGUI:
 
         """
         actual_color = color if color is not None else self.get_theme()["text"]
-        self.screen.blit(
-            self.small_font.render(message, True, actual_color), (x, y)
-        )
+        self.screen.blit(self.small_font.render(message, True, actual_color), (x, y))
 
     def draw_end_screen(self):
         """Show a prominent completion or game-over banner over the board."""
@@ -471,19 +474,19 @@ class GameGUI:
         panel.fill((18, 22, 36, 242))
         self.screen.blit(panel, (left, top))
         pygame.draw.rect(
-            self.screen, SUCCESS_COLOR if status != "game_over"
-            else WARNING_COLOR,
-            (left, top, panel_width, panel_height), width=3,
+            self.screen,
+            SUCCESS_COLOR if status != "game_over" else WARNING_COLOR,
+            (left, top, panel_width, panel_height),
+            width=3,
             border_radius=12,
         )
         title_font = pygame.font.SysFont("arial", 36, bold=True)
         title_surface = title_font.render(
-            title, True,
+            title,
+            True,
             WARNING_COLOR if status == "game_over" else SUCCESS_COLOR,
         )
-        instruction_surface = self.font.render(
-            instruction, True, (245, 245, 250)
-        )
+        instruction_surface = self.font.render(instruction, True, (245, 245, 250))
         center_x = self.width // 2
         self.screen.blit(
             title_surface,
@@ -502,8 +505,7 @@ class GameGUI:
             f"Level: {self.level_score}/{self.target_score}"
         )
         self.screen.blit(
-            self.font.render(header, True, self.get_theme()["text"]),
-            (BOARD_MARGIN, 5)
+            self.font.render(header, True, self.get_theme()["text"]), (BOARD_MARGIN, 5)
         )
         top = self.height - 155
         stats = self.statistics
@@ -511,7 +513,8 @@ class GameGUI:
             f"Moves: {stats['moves']}   Removed: {stats['bubbles_removed']}   "
             f"Bombs: {stats['bombs_used']}   "
             f"Power-ups: {stats['power_ups_used']}",
-            BOARD_MARGIN, top
+            BOARD_MARGIN,
+            top,
         )
         if self.level_number >= 3:
             color_clear_text = f"Color Clear: {self.power_ups}"
@@ -519,9 +522,9 @@ class GameGUI:
             if self.color_mode:
                 color_clear_text += " | SELECT COLOR (Esc: cancel)"
             elif (
-                    self.get_status() == "playing"
-                    and self.power_ups
-                    and self.board.has_normal_bubbles()
+                self.get_status() == "playing"
+                and self.power_ups
+                and self.board.has_normal_bubbles()
             ):
                 color_clear_text += " | C: activate"
             else:
@@ -535,7 +538,8 @@ class GameGUI:
             )
         self.draw_text(
             "S save | L load | Z undo | Y redo | R retry | M options",
-            BOARD_MARGIN, top + 47
+            BOARD_MARGIN,
+            top + 47,
         )
         message = self.get_move_hint()
         if not message:
@@ -550,12 +554,10 @@ class GameGUI:
     def draw_settings_panel(self):
         """Draw an overlay showing configurable game preferences."""
         area = pygame.Rect(BOARD_MARGIN + 35, 110, self.width - 130, 270)
-        pygame.draw.rect(self.screen, self.get_theme()["grid"], area,
-                         border_radius=14)
+        pygame.draw.rect(self.screen, self.get_theme()["grid"], area, border_radius=14)
         lines = [
             "OPTIONS (M to close)",
-            "A - Animations: "
-            + ("ON" if self.settings["animations"] else "OFF"),
+            "A - Animations: " + ("ON" if self.settings["animations"] else "OFF"),
             "H - Hover outline: "
             + ("ON" if self.settings["hover_highlight"] else "OFF"),
             f"T - Theme: {self.settings['theme'].upper()}",
@@ -570,8 +572,7 @@ class GameGUI:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
-                elif (event.type == pygame.MOUSEBUTTONDOWN
-                      and event.button == 1):
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     self.handle_click()
                 elif event.type == pygame.KEYDOWN:
                     self.handle_key(event.key)
